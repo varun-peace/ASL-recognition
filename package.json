@@ -1,0 +1,36 @@
+{
+  "name": "asl-recognition-frontend",
+  "version": "1.0.0",
+  "description": "Real-time ASL Recognition Web Application",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx http-server . -p 3000 -c-1",
+    "build": "echo 'No build step required for vanilla HTML/JS'",
+    "dev": "npx live-server --port=3000",
+    "lint": "npx eslint *.js",
+    "format": "npx prettier --write *.{html,css,js}"
+  },
+  "keywords": [
+    "asl",
+    "sign-language",
+    "machine-learning",
+    "computer-vision",
+    "tensorflow",
+    "mediapipe"
+  ],
+  "author": "ASL Recognition Team",
+  "license": "MIT",
+  "devDependencies": {
+    "eslint": "^8.52.0",
+    "http-server": "^14.1.1",
+    "live-server": "^1.2.2",
+    "prettier": "^3.0.3"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.11.0",
+    "@mediapipe/hands": "^0.4.1646424915",
+    "@mediapipe/camera_utils": "^0.3.1620248257",
+    "@mediapipe/control_utils": "^0.6.1620248257",
+    "@mediapipe/drawing_utils": "^0.3.1620248257"
+  }
+}

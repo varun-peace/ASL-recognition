@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASL Recognition - Real-time Sign Language Detection</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- MediaPipe -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="container">
+                <div class="header-content">
+                    <h1 class="app-title">ASL Recognition</h1>
+                    <div class="status-indicators">
+                        <div class="status status--info" id="cameraStatus">
+                            <span class="status-dot"></span>
+                            Camera: Disconnected
+                        </div>
+                        <div class="status status--success" id="modelStatus">
+                            <span class="status-dot"></span>
+                            Model: Ready
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="container">
+                <div class="app-grid">
+                    <!-- Video Section -->
+                    <div class="video-section">
+                        <div class="video-container">
+                            <video id="videoElement" autoplay muted playsinline></video>
+                            <canvas id="canvasElement"></canvas>
+                            <div class="video-overlay" id="videoOverlay">
+                                <div class="overlay-message">
+                                    <h3>Start ASL Recognition</h3>
+                                    <p>Click "Start Camera" to begin detecting ASL letters</p>
+                                    <div class="instructions">
+                                        <p><strong>Instructions:</strong></p>
+                                        <ul>
+                                            <li>Position your hand clearly in the camera view</li>
+                                            <li>Make ASL letter signs slowly and hold them steady</li>
+                                            <li>Letters will appear automatically when detected</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Control Panel -->
+                        <div class="control-panel">
+                            <button class="btn btn--primary" id="enableCameraBtn">
+                                <span class="btn-icon">📹</span>
+                                Start Camera
+                            </button>
+                            <button class="btn btn--secondary" id="pauseBtn" disabled>
+                                <span class="btn-icon">⏸️</span>
+                                Pause Detection
+                            </button>
+                            <button class="btn btn--outline" id="addSpaceBtn">
+                                <span class="btn-icon">⎵</span>
+                                Add Space
+                            </button>
+                            <button class="btn btn--outline" id="clearTextBtn">
+                                <span class="btn-icon">🗑️</span>
+                                Clear Text
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Results Section -->
+                    <div class="results-section">
+                        <!-- Current Prediction -->
+                        <div class="card prediction-card">
+                            <div class="card__body">
+                                <h3 class="card-title">Current Detection</h3>
+                                <div class="prediction-display">
+                                    <div class="predicted-letter" id="predictedLetter">-</div>
+                                    <div class="confidence-info">
+                                        <div class="confidence-label">Confidence</div>
+                                        <div class="confidence-bar">
+                                            <div class="confidence-fill" id="confidenceFill"></div>
+                                        </div>
+                                        <div class="confidence-value" id="confidenceValue">0%</div>
+                                    </div>
+                                    <div class="detection-status" id="detectionStatus">
+                                        <span class="status status--info">Waiting for hand...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Text Output -->
+                        <div class="card text-output-card">
+                            <div class="card__body">
+                                <h3 class="card-title">Recognized Text</h3>
+                                <div class="text-output" id="recognizedText"></div>
+                                <div class="text-controls">
+                                    <button class="btn btn--sm btn--outline" id="deleteLastBtn">
+                                        <span class="btn-icon">⌫</span>
+                                        Delete Last
+                                    </button>
+                                    <button class="btn btn--sm btn--outline" id="copyTextBtn">
+                                        <span class="btn-icon">📋</span>
+                                        Copy Text
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Detection History -->
+                        <div class="card history-card">
+                            <div class="card__body">
+                                <h3 class="card-title">Recent Detections</h3>
+                                <div class="detection-history" id="detectionHistory">
+                                    <div class="history-placeholder">No detections yet</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Performance & Settings -->
+                        <div class="card settings-card">
+                            <div class="card__body">
+                                <h3 class="card-title">Settings & Performance</h3>
+                                <div class="metrics-row">
+                                    <div class="metric">
+                                        <div class="metric-label">FPS</div>
+                                        <div class="metric-value" id="fpsValue">0</div>
+                                    </div>
+                                    <div class="metric">
+                                        <div class="metric-label">Hands</div>
+                                        <div class="metric-value" id="handsCount">0</div>
+                                    </div>
+                                </div>
+                                <div class="settings-controls">
+                                    <div class="form-group">
+                                        <label class="form-label" for="confidenceThreshold">
+                                            Min Confidence: <span id="thresholdDisplay">75%</span>
+                                        </label>
+                                        <input type="range" id="confidenceThreshold" class="form-control" 
+                                               min="0.5" max="0.95" step="0.05" value="0.75">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="detectionDelay">
+                                            Detection Delay: <span id="delayDisplay">800ms</span>
+                                        </label>
+                                        <input type="range" id="detectionDelay" class="form-control" 
+                                               min="300" max="1500" step="100" value="800">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ASL Reference -->
+                <div class="asl-reference">
+                    <h2>ASL Letter Reference</h2>
+                    <div class="letters-grid">
+                        <div class="letter-card" data-letter="A">
+                            <div class="letter-symbol">A</div>
+                            <div class="letter-desc">Closed fist, thumb on side</div>
+                        </div>
+                        <div class="letter-card" data-letter="B">
+                            <div class="letter-symbol">B</div>
+                            <div class="letter-desc">Open hand, thumb across</div>
+                        </div>
+                        <div class="letter-card" data-letter="C">
+                            <div class="letter-symbol">C</div>
+                            <div class="letter-desc">Curved C shape</div>
+                        </div>
+                        <div class="letter-card" data-letter="D">
+                            <div class="letter-symbol">D</div>
+                            <div class="letter-desc">Index up, circle with thumb</div>
+                        </div>
+                        <div class="letter-card" data-letter="E">
+                            <div class="letter-symbol">E</div>
+                            <div class="letter-desc">Fingertips to thumb</div>
+                        </div>
+                        <div class="letter-card" data-letter="F">
+                            <div class="letter-symbol">F</div>
+                            <div class="letter-desc">Index-thumb circle, others up</div>
+                        </div>
+                        <div class="letter-card" data-letter="G">
+                            <div class="letter-symbol">G</div>
+                            <div class="letter-desc">Index horizontal, thumb up</div>
+                        </div>
+                        <div class="letter-card" data-letter="I">
+                            <div class="letter-symbol">I</div>
+                            <div class="letter-desc">Pinky up, others closed</div>
+                        </div>
+                        <div class="letter-card" data-letter="L">
+                            <div class="letter-symbol">L</div>
+                            <div class="letter-desc">Index up, thumb out</div>
+                        </div>
+                        <div class="letter-card" data-letter="Y">
+                            <div class="letter-symbol">Y</div>
+                            <div class="letter-desc">Thumb and pinky out</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Error Modal -->
+        <div class="modal hidden" id="errorModal">
+            <div class="modal-backdrop"></div>
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3>Error</h3>
+                        <button class="modal-close" id="closeErrorModal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="errorMessage">An error occurred. Please try again.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn--primary" id="errorOkBtn">OK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
